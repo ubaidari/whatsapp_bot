@@ -1,0 +1,41 @@
+const {
+    default: makeWASocket,
+    useMultiFileAuthState
+} = require("@whiskeysockets/baileys");
+
+async function startBot() {
+    const { state, saveCreds } = await useMultiFileAuthState("auth_info");
+
+    const sock = makeWASocket({
+        auth: state,
+        printQRInTerminal: true
+    });
+
+    sock.ev.on("creds.update", saveCreds);
+
+    let TARGET_GROUP = "GROUP_ID_HERE@g.us"; // replace later
+
+    sock.ev.on("messages.upsert", async ({ messages }) => {
+        const msg = messages[0];
+
+        if (!msg.key.remoteJid) return;
+        if (msg.key.fromMe) return;
+
+        if (msg.key.remoteJid === TARGET_GROUP) {
+            await sock.sendMessage(TARGET_GROUP, { text: "D" });
+        }
+    });
+
+    // Command to get group ID
+    sock.ev.on("messages.upsert", async ({ messages }) => {
+        const msg = messages[0];
+        if (!msg.message) return;
+
+        const text = msg.message.conversation || "";
+        if (text === "!id") {
+            await sock.sendMessage(msg.key.remoteJid, { text: "Group ID: " + msg.key.remoteJid });
+        }
+    });
+}
+
+startBot();
